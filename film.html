@@ -3,5 +3,10 @@
 <meta property="og:title" content="我們家的一天"><meta property="og:type" content="video.other"><meta property="og:image" content="film.jpg">
 <style>
 *{box-sizing:border-box}html,body{height:100%;margin:0}body{display:flex;align-items:center;justify-content:center;background:#2a2420;color:#fffaf2;font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
-video{display:block;width:min(100vw,56.25dvh);height:auto;max-height:100dvh;aspect-ratio:9/16;background:#e9e1d6}
-</style></head><body><video controls playsinline preload="metadata" poster="film.jpg" aria-label="我們家的一天，95 秒，平面圖動畫，最後是渲染圖"><source src="film.mp4" type="video/mp4">你的瀏覽器放不出影片。<a href="film.mp4" style="color:#ffc98a">下載影片</a></video></body></html>
+video{display:block;width:100vw;height:100dvh;object-fit:contain;background:#2a2420}
+</style></head><body><video id="f" controls playsinline preload="metadata" aria-label="我們家的一天，95 秒，平面圖動畫，最後是渲染圖">你的瀏覽器放不出影片。<a href="film.mp4" style="color:#ffc98a">下載影片</a></video>
+<script>
+{const v=document.getElementById('f'),m=matchMedia('(min-aspect-ratio:1/1)');
+const set=()=>{const n=m.matches?'film-w':'film',t=v.currentTime,on=!v.paused;v.poster=n+'.jpg';v.src=n+'.mp4';if(t>0)v.addEventListener('loadedmetadata',()=>{v.currentTime=t;on&&v.play().catch(()=>{})},{once:true})};
+set();m.addEventListener('change',()=>{if(!document.fullscreenElement&&!v.webkitDisplayingFullscreen)set()})}
+</script></body></html>
