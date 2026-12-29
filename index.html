@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>室內規劃圖面</title>
+<meta name="claude:search" content="住宅室內規劃的圖面網頁。依建商、水電、木工油漆、系統櫃分開看要用的圖和要回覆的問題，可放大看平面、天花板、燈具、插座、立面和系統櫃圖，並連到可轉動的 3D 模型。">
+<meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1d1916);--ink:light-dark(#2a2420,#f3ece4);--sub:light-dark(#62574e,#b9aca0);--sand:light-dark(#ddd3c8,#342c26);--line:light-dark(#d3c8bc,#4a4038);--red:light-dark(#b8231a,#ff8a7c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,ol{margin:0}h2{font-size:clamp(26px,4vw,36px);line-height:1.2;font-weight:800}h3{font-size:18px;line-height:1.35}
+.w{max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4vw,40px)}section{padding-block:clamp(40px,7vw,76px)}
+button,.b{min-height:44px;font:inherit;border-radius:6px;cursor:pointer}:focus-visible{outline:3px solid var(--red);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.hero{position:relative;min-height:min(78svh,720px);display:flex;align-items:flex-end;background:#3a312a url(p-living.jpg) 50% 62%/cover;color:#fff;padding:0}
+.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 48%,rgba(28,22,18,.82))}
+.hero .w{position:relative;width:100%;padding-block:36px}.hero h1{font-size:clamp(34px,6.5vw,56px);line-height:1.1;font-weight:800}.hero p{margin:12px 0 22px;font-size:17px;max-width:34em}
+.b{display:inline-flex;align-items:center;padding:0 20px;background:#fff;color:#2a2420;text-decoration:none;font-weight:700}
+</style>
+<header class="hero"><div class="w"><h1>室內規劃圖面</h1><p>給建商、水電、木工和系統櫃公司討論、報價用。先選你的身分，就只看你要用的圖。</p><a class="b" href="3d.html">走進房間看 360 度</a></div></header>
+<style>
+.pick{position:sticky;top:0;z-index:5;background:var(--ink);color:var(--bg);padding:10px 0}
+.pick div{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}
+.pick button{flex:none;padding:0 18px;border:1px solid transparent;background:none;color:inherit;font-weight:700}
+.pick button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
+#ask{background:var(--sand)}#ask .g{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:28px 56px}#ask p{margin-top:12px;color:var(--sub)}
+#ask ol{padding:0;list-style:none}#ask li{padding:12px 0;border-top:1px solid color-mix(in srgb,var(--ink) 22%,transparent);font-size:17px}#ask li b{color:var(--red)}
+@media(max-width:760px){#ask .g{grid-template-columns:minmax(0,1fr)}}
+</style>
+<nav class="pick" aria-label="選擇身分"><div class="w" id="roles"></div></nav>
+<section id="ask"><div class="w g"><div><h2 id="rt"></h2><p id="rs"></p></div><ol id="rq"></ol></div></section>
+<style>
+#sheets h2+p{margin:10px 0 26px;color:var(--sub)}
+.sh{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:28px 22px}
+.sh button{display:block;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left}
+.sh img{display:block;width:100%;aspect-ratio:2812/1988;background:#fff;border:1px solid var(--line);border-radius:4px}
+.sh b{display:block;margin-top:10px;font-size:17px;line-height:1.35}.sh span{color:var(--sub);font-size:15px}
+</style>
+<section id="sheets"><div class="w"><h2 id="st"></h2><p>點圖可以放大。單位是公分，施工前以現場丈量為準。</p><div class="sh" id="sl"></div><p id="pdf" hidden style="margin-top:30px">要列印或存檔：<a href="drawings.pdf" style="color:var(--red)">施工討論圖集 PDF（A3，15 頁）</a>、<a href="builder.pdf" style="color:var(--red)">給建商的機電圖 PDF（3 頁）</a></p></div></section>
+<style>
+#rooms{background:var(--sand)}#rooms h2+p{margin:10px 0 26px;color:var(--sub)}
+.ph{columns:3 300px;column-gap:16px}.ph button{display:block;width:100%;padding:0;border:0;background:none;color:inherit;text-align:left;break-inside:avoid;margin-bottom:20px}.ph img{display:block;width:100%;height:auto;border-radius:4px}.ph b{display:block;padding-top:8px}
+</style>
+<section id="rooms"><div class="w"><h2>完成後大概的樣子</h2><p>電腦模擬圖，看風格和配置用。尺寸和冷氣形式以圖面為準：客廳現在規劃壁掛式冷氣。</p><div class="ph" id="pl"></div></div></section>
+<style>#open ol{margin-top:22px;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:0 40px}#open li{padding:14px 0;border-top:1px solid var(--line)}#open li b{display:block;font-size:18px}#open li span{color:var(--sub)}footer{padding:22px 0 40px;color:var(--sub);font-size:14px}</style>
+<section id="open"><div class="w"><h2>還沒確認，施工前一定要量</h2><ol>
+<li><b>天花板淨高</b><span>先用 280 公分畫，建商圖上沒有寫。</span></li><li><b>樑的位置和高度</b><span>會影響天花板和冷氣。</span></li><li><b>窗戶、廚具的高度</b><span>先用一般尺寸畫。</span></li><li><b>給水、排水、冷媒管的位置</b><span>目前沒有建商的給排水圖。</span></li><li><b>家電型號</b><span>冰箱、電視、洗衣機買好型號，再做櫃子。</span></li><li><b>大門和玄關櫃</b><span>大門全開會碰到櫃子 2～5 公分，要裝門擋或把櫃子做淺。</span></li></ol></div></section>
+<footer><div class="w">2026/12/28 版。討論用草圖，不是施工圖，不能代替技師或設計師簽認。</div></footer>
+<style>
+dialog{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#24201c;color:#fff}dialog[open]{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:8px;padding:10px 12px}.top b{flex:1;line-height:1.3}.top button{flex:none;min-width:44px;padding:0 13px;border:1px solid #6d6258;background:#3a332d;color:#fff}
+#sc{flex:1;overflow:auto;overscroll-behavior:contain;display:flex}#sc img{display:block;margin:auto;flex:none;background:#fff}
+</style>
+<dialog id="dg" aria-labelledby="dt"><div class="top"><b id="dt"></b><button id="zo" aria-label="縮小">－</button><button id="zi" aria-label="放大">＋</button><button id="cl">關閉</button></div><div id="sc" tabindex="0"><img id="di" alt=""></div><div class="top"><button id="pv">上一張</button><b id="dn" style="text-align:center;font-weight:400"></b><button id="nx">下一張</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i);
+const S=[ // file, code, title, note, roles
+['m-1','機電 1','插座・網路需求圖','紅色是希望新增的 8 個位置','builder mep'],
+['m-2','機電 2','給排水・冷氣需求圖','用水點、室內機、室外機','builder mep'],
+['m-3','機電 3','給建商回覆的確認表','逐項勾選、填金額','builder'],
+['s-02','A1','平面尺寸圖','房間、家具、走道寬度','builder mep wood cabinet'],
+['s-03','A2','天花板圖','降板範圍和高度','mep wood'],
+['s-04','A3','燈具迴路圖','哪個開關控制哪盞燈','mep wood'],
+['s-05','A4','電器弱電圖','每台電器的插座和用電','builder mep'],
+['s-06','E1','立面：客廳・廚房','電視牆、冰箱、沙發背牆','wood'],
+['s-07','E2','立面：玄關・中島','玄關櫃和中島','wood cabinet'],
+['s-08','E3','立面：臥室','床頭牆、窗戶牆、衣櫃','wood cabinet'],
+['s-09','E4','立面：書房＋更衣','電腦桌、衣櫃、公仔櫃','wood cabinet'],
+['s-10','C1','玄關櫃','鞋櫃、展示格、外套櫃','cabinet'],
+['s-11','C2','電視櫃・冰箱框','走線孔和散熱縫','cabinet'],
+['s-12','C3','中島','抽拉盤、零食櫃、插座','cabinet mep'],
+['s-13','C4','臥室開放衣櫃・床','抽屜深度限制','cabinet'],
+['s-14','C5','書房衣櫃・公仔櫃・層板','','cabinet'],
+['s-15','C6','系統櫃總表','比價用，尺寸和五金數量','cabinet']];
+const R={
+all:['全部','所有圖面','每個工種要回答的問題不一樣。選上面的身分，會換成你的問題。',['<b>建商</b>　客變能不能加插座、給水和冷媒管在哪裡','<b>水電</b>　迴路怎麼分、開關和插座高度','<b>木工・油漆</b>　天花板降板、牆板分割和顏色','<b>系統櫃</b>　6 組櫃子的尺寸和總表']],
+builder:['建商','請建商回覆','先看機電 1 到 3。確認表請逐項勾選、填金額。',['電箱希望加 3P。全戶總電量夠不夠？只能加 2P 的話，<b>保留冰箱和中島</b>。','中島插座能不能走地面？要在哪個工程階段前決定？','原有插座、網路孔、開關離地多高？能不能調整？','請提供給排水圖、冷氣配管圖、樑位和天花板淨高。','冷媒管從哪裡走？穿牆、穿樑的洞有沒有先留？','總電箱、弱電箱前面能不能做可打開的櫃門？']],
+mep:['水電','水電請先看這些','實際迴路和線徑，請由合格電氣人員決定。',['冰箱、中島、電腦桌各用一個獨立迴路。','中島的地面出線，要在<b>鋪地板前</b>做好。','電視後面多留一根空管，以後換線不用打牆。','網路線用 Cat 6 以上，每一口都單獨拉回弱電箱。','臥室和書房不降天花板，用吸頂或明裝的燈。']],
+wood:['木工・油漆','木工和油漆請先看這些','所有牆都不拆。',['客廳、廚房、玄關降到 252，中間圓角凹槽維持 280；走道 246。','臥室和書房天花板<b>不降</b>。','樑位和實際淨高還沒量，量過再定天花板。','沙發背牆預計用塗料加石紋；想省錢可以全部改刷漆。','大門全開會碰到玄關櫃 2～5 公分，要先裝門擋。']],
+cabinet:['系統櫃','請照同樣尺寸報價','C6 是總表，C1 到 C5 是每一組的細節。',['下單前一定要到現場重新量。','臥室衣櫃到床只有 <b>43 公分</b>，抽屜不能做太深。','冰箱還沒買，先決定型號再做冰箱框。','玄關櫃後面有總電箱，背板要能拆。','中島的電鍋和氣炸鍋會冒蒸氣，用的時候托盤要能拉出來。']]};
+const P=[['entry','進門看到的畫面'],['living','客廳和沙發背牆'],['tv','電視牆和冰箱'],['kitchen','廚房整排'],['island','中島，電器可以拉出來'],['snack','中島裡的零食抽拉櫃'],['cab','玄關櫃'],['bed','臥室'],['closet','臥室開放衣櫃'],['desk','雙人電腦桌'],['wardrobe','書房衣櫃打開'],['laundry','工作陽台洗衣區'],['balcony','景觀陽台']];
+let L=[],n=0,z=1,back=null;
+const shown=r=>S.filter(s=>r=='all'||s[4].split(' ').includes(r));
+$('roles').innerHTML=Object.entries(R).map(([k,v])=>`<button data-r="${k}">${v[0]}</button>`).join('');
+$('pl').innerHTML=P.map((p,i)=>`<button data-p="${i}"><img src="p-${p[0]}.jpg" alt="${p[1]}模擬圖" loading="lazy"><b>${p[1]}</b></button>`).join('');
+function role(r){const v=R[r];document.querySelectorAll('[data-r]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==r));$('rt').textContent=v[1];$('rs').textContent=v[2];$('rq').innerHTML=v[3].map(t=>`<li>${t}</li>`).join('');const q=shown(r);$('st').textContent=r=='all'?`全部圖面，${q.length} 張`:`${v[0]}要看的圖，${q.length} 張`;
+$('sl').innerHTML=q.map((s,i)=>`<button data-s="${i}"><img src="${s[0]}_t.webp" alt="${s[1]} ${s[2]}" loading="lazy"><b>${s[1]}　${s[2]}</b><span>${s[3]}</span></button>`).join('')}
+const cur=()=>{const h=location.hash.slice(1);return R[h]?h:'all'};
+addEventListener('hashchange',()=>role(cur()));role(cur());
+$('roles').onclick=e=>{const b=e.target.closest('[data-r]');if(!b)return;const stuck=$('ask').getBoundingClientRect().top<60;history.replaceState(null,'','#'+b.dataset.r);role(b.dataset.r);if(stuck)$('ask').scrollIntoView()};
+const im=$('di'),sc=$('sc');
+function fit(cx=.5,cy=.5){const k=Math.min(sc.clientWidth/im.naturalWidth,sc.clientHeight/im.naturalHeight)*z;im.style.width=im.naturalWidth*k+'px';im.style.height=im.naturalHeight*k+'px';sc.scrollLeft=im.offsetWidth*cx-sc.clientWidth/2;sc.scrollTop=im.offsetHeight*cy-sc.clientHeight/2}
+const mid=()=>[(sc.scrollLeft+sc.clientWidth/2)/Math.max(im.offsetWidth,sc.clientWidth),(sc.scrollTop+sc.clientHeight/2)/Math.max(im.offsetHeight,sc.clientHeight)];
+function zoom(f,p){const m=p||mid();z=Math.min(9,Math.max(1,z*f));fit(...m)}
+function show(i){n=(i+L.length)%L.length;const s=L[n];$('dt').textContent=s.t;$('dn').textContent=`${n+1} / ${L.length}`;z=1;im.alt=s.t;im.onload=()=>fit();im.src=s.f}
+function open_(l,i,b){L=l;back=b;$('dg').showModal();show(i)}
+$('sl').onclick=e=>{const b=e.target.closest('[data-s]');if(b)open_(shown(cur()).map(s=>({f:`${s[0]}.webp`,t:`${s[1]}　${s[2]}`})),+b.dataset.s,b)};
+$('pl').onclick=e=>{const b=e.target.closest('[data-p]');if(b)open_(P.map(p=>({f:`p-${p[0]}.jpg`,t:p[1]})),+b.dataset.p,b)};
+$('zi').onclick=()=>zoom(1.6);$('zo').onclick=()=>zoom(1/1.6);$('cl').onclick=()=>$('dg').close();$('pv').onclick=()=>show(n-1);$('nx').onclick=()=>show(n+1);
+$('dg').addEventListener('close',()=>back&&back.focus({preventScroll:true}));
+im.ondblclick=e=>{const r=im.getBoundingClientRect(),p=[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height];if(z>1.1){z=1;fit()}else zoom(3,p)};
+let d0=0;sc.addEventListener('touchmove',e=>{if(e.touches.length!=2)return;e.preventDefault();const[a,b]=e.touches,d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(d0)zoom(d/d0);d0=d},{passive:false});sc.addEventListener('touchend',()=>{d0=0});
+$('dg').addEventListener('keydown',e=>{if(e.target==sc&&z>1)return;if(e.key=='ArrowLeft')show(n-1);if(e.key=='ArrowRight')show(n+1)});
+addEventListener('resize',()=>{if($('dg').open)fit()});
+if(!/claude/.test(location.hostname))$('pdf').hidden=false;
+}
+</script></body></html>

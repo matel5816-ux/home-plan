@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><title>室內規劃 3D 模型</title><meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="claude:search" content="住宅室內規劃 3D 模型：先看到客廳的 360 度實景模擬，可走到各房間；也能切到全屋模型轉動、切高度、看房間尺寸">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#E9E4DC;color:#2E2925;font:15px/1.4 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#lab{pointer-events:none}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:10px 0 calc(12px + env(safe-area-inset-bottom));background:rgba(250,247,242,.94);border-top:1px solid #D5CCC0}
+.row{display:flex;gap:8px;padding:0 14px;overflow-x:auto;scrollbar-width:none;touch-action:pan-x}
+.row::-webkit-scrollbar{display:none}
+button{flex:none;min-height:44px;padding:0 15px;border:1px solid #CFC5B8;border-radius:6px;background:#fff;color:#2E2925;font:inherit;cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:#4A3F36;border-color:#4A3F36;color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid #B4713B;outline-offset:2px}
+.tools{display:flex;align-items:center;gap:8px;padding:0 14px 10px;max-width:760px}
+.cut{flex:1;display:flex;align-items:center;gap:10px;min-width:0;white-space:nowrap;font-size:14px}
+input[type=range]{flex:1;min-width:60px;height:44px;margin:0;accent-color:#8A6242;touch-action:none}
+output{min-width:3.2em;text-align:right;font-variant-numeric:tabular-nums}
+#spots button{position:fixed;left:0;top:0;background:rgba(30,25,21,.78);color:#fff;border:1.5px solid #fff;border-radius:22px;font-weight:600}
+#hint{position:fixed;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;font-size:14px;color:#5B5047;pointer-events:none}
+#hint b{display:block;font-size:18px;color:#2E2925}
+body.in #hint,body.in #hint b{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.65)}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#E9E4DC;font-size:16px;text-align:center;padding:20px}
+[hidden]{display:none!important}
+</style></head><body>
+<canvas id="gl"></canvas><canvas id="lab"></canvas>
+<a id="home" href="index.html" style="position:fixed;z-index:3;right:14px;top:calc(12px + env(safe-area-inset-top));min-height:44px;padding:11px 15px;border-radius:6px;background:#fff;color:#2E2925;border:1px solid #CFC5B8;text-decoration:none">回圖面</a><div id="spots" hidden></div><div id="hint"><b id="ttl"></b><span id="sub"></span></div>
+<div class="bar"><div class="tools"><button id="enter" aria-pressed="false">走進去看</button><button id="dim" aria-pressed="true">尺寸</button>
+<label class="cut" id="cutw"><span>切高度</span><input id="cut" type="range" min="60" max="280" step="2" value="190" aria-label="切開的高度，公分"><output id="cuto">190</output></label></div>
+<div class="row" id="rooms"></div></div>
+<div id="load">模型載入中…</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="model.js"></script>
+<script>
+(async()=>{
+const $=i=>document.getElementById(i),fail=m=>{$('load').hidden=false;$('load').textContent=m};
+try{
+if(!window.THREE)return fail('3D 元件沒有載入，請連上網路後重新整理。');
+const D=window.MODEL;if(!D)return fail('模型檔 model.js 沒有載入，請確認它和這個網頁放在同一個資料夾。');window.MODEL=null;
+const b64=s=>{const b=atob(s),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a};
+const raw=new Uint8Array(await new Response(new Blob([b64(D.z)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());D.z=null;
+let R;try{R=new THREE.WebGLRenderer({canvas:$('gl'),antialias:true,powerPreference:'high-performance'})}catch(e){return fail('這台裝置的瀏覽器不支援 3D，請換 Safari 或 Chrome 開啟。')}
+const img=(s,k='jpeg')=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=`data:image/${k};base64,`+s});
+const maxA=R.capabilities.getMaxAnisotropy(),maxT=R.capabilities.maxTextureSize;
+const tex=async(s,rep,k)=>{const i=await img(s,k),t=new THREE.Texture(i);if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=Math.min(16,maxA)}t.minFilter=rep?THREE.LinearMipmapLinearFilter:THREE.LinearFilter;t.generateMipmaps=!!rep;t.needsUpdate=true;return t};
+const T={};for(const k in D.t)T[k]=await tex(D.t[k],true);
+const LM=await tex(D.lm,false,'webp');
+const LT=await tex(D.lut,false,'png');LT.flipY=false;
+const S=new THREE.Scene(),C=new THREE.PerspectiveCamera(42,1,.06,200);C.up.set(0,0,1);
+const G={vp:{value:new THREE.Matrix4()},cut:{value:2.36},exp:{value:1.35},ins:{value:0},lm:{value:LM},lut:{value:LT},cube:{value:null},pr:{value:0},rawo:{value:0},pc:{value:new THREE.Vector3()},b0:{value:new THREE.Vector3()},b1:{value:new THREE.Vector3()}};
+const lo=new THREE.Vector3(...D.lo),sz=new THREE.Vector3(...D.hi).sub(lo);
+const VS=`uniform vec3 lo,sz;attribute vec4 col,normal4;varying vec3 w,n;varying vec4 c;varying float ro;
+#ifdef TX
+varying vec2 u;
+#endif
+#ifdef LMAP
+attribute vec2 l;varying vec2 lu;
+#else
+attribute vec3 v;varying vec3 vl;
+#endif
+void main(){w=position*sz+lo;n=normal4.xyz;ro=max(normal4.w,0.);c=col;
+#ifdef TX
+u=uv;
+#endif
+#ifdef LMAP
+lu=l;
+#else
+vl=v*v*v*8.;
+#endif
+gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`;
+const FS=`precision highp float;uniform float cut,exp_,ins;uniform mat4 vp;uniform samplerCube cube;uniform float pr,rawo;uniform vec3 pc,b0,b1;varying float ro;uniform sampler2D map,lm;varying vec3 w,n;varying vec4 c;
+#ifdef TX
+varying vec2 u;
+#endif
+#ifdef LMAP
+varying vec2 lu;
+#else
+varying vec3 vl;
+#endif
+vec3 lin(vec3 x){return mix(x/12.92,pow((x+.055)/1.055,vec3(2.4)),step(.04045,x));}
+uniform sampler2D lut;
+vec3 cell(vec2 rg,float b){return texture2D(lut,vec2((b*32.+rg.x*31.+.5)/1024.,(rg.y*31.+.5)/32.)).rgb;}
+// the same film colour as the still pictures: exposure, white balance and AgX baked in a 32-step table
+vec3 tone(vec3 x){x=clamp((log2(max(x*exp_,vec3(1e-6)))+12.)/18.,0.,1.);float b=x.b*31.,f=floor(b);return mix(cell(x.rg,f),cell(x.rg,min(f+1.,31.)),b-f);}
+void main(){if(w.z>cut||(w.y<2.99&&w.x>1.52)||(w.x<.7&&w.y>8.1))discard;
+gl_FragDepthEXT=gl_FragCoord.z;
+#ifdef EM
+gl_FragColor=vec4(mix(c.rgb,vec3(1.),.35),1.);
+#else
+vec3 L;
+#ifdef LMAP
+L=texture2D(lm,lu).rgb;L=L*L*L*8.;
+#else
+L=vl;
+#endif
+if(ins<.5){float q=dot(L,vec3(.3,.55,.15));L*=1./(1.+max(q-.45,0.)*1.9);L=mix(L,dot(L,vec3(.3,.55,.15))*vec3(1.17,1.,.83),.9);}
+vec3 V=normalize(cameraPosition-w),N=normalize(n);
+if(!gl_FrontFacing&&c.a*2.8>cut-.004&&ins<.5){{vec4 k=vp*vec4(w+V*.035,1.);gl_FragDepthEXT=k.z/k.w*.5+.5;}gl_FragColor=vec4(.42,.375,.335,1.);return;}
+if(dot(N,V)<0.)N=-N;
+vec3 a=lin(c.rgb);
+#ifdef TX
+a*=lin(texture2D(map,u).rgb);
+#endif
+vec3 o=a*L;float lum=dot(L,vec3(.3,.55,.15));vec3 r=reflect(-V,N);float F=pow(1.-max(dot(N,V),0.),5.);
+vec3 env=mix(vec3(.17,.14,.11),vec3(1.,.86,.70),smoothstep(-.25,.75,r.z))*clamp(lum*1.5,.12,1.3);
+if(pr>.5){vec3 q=clamp(w,b0+.01,b1-.01),t1=(b1-q)/r,t0=(b0-q)/r,tm=max(t0,t1);float t=min(min(tm.x,tm.y),tm.z);env=textureCubeLodEXT(cube,q+r*t-pc,ro*7.).rgb;}
+float sm=(1.-ro)*(1.-ro)*(1.-ro),sp=pr>.5?.04*(1.-.6*ro)+F*sm*.9:-1.;
+#if MET==2
+o=pr>.5?a*env*.92+a*L*.10:a*env*1.15+a*L*.12;
+#elif MET==1
+o+=env*(sp<0.?.035+.55*F:sp);
+#else
+o+=env*(sp<0.?.008+.10*F:sp);
+#endif
+#ifdef GLASS
+{vec3 g=a*lum*.35+env*(.10+F);gl_FragColor=vec4(rawo>.5?g:tone(g),.14+.6*F);}
+#else
+gl_FragColor=vec4(rawo>.5?o:tone(o),1.);
+#endif
+#endif
+}`;
+const roof=[],A=(q,T_)=>new T_(raw.buffer,q[0],q[1]);
+for(const e of D.g){const g=new THREE.BufferGeometry(),at=(n,q,Ty,k,nm)=>g.setAttribute(n,new THREE.BufferAttribute(A(q,Ty),k,nm));
+ at('position',e.p,Uint16Array,3,true);at('normal4',e.n,Int8Array,4,true);at('col',e.c,Uint8Array,4,true);if(e.u)at('uv',e.u,Float32Array,2,false);if(e.l)at('l',e.l,Uint16Array,2,true);if(e.v)at('v',e.v,Uint8Array,3,true);
+ g.setIndex(new THREE.BufferAttribute(A(e.i,e.nv>65535?Uint32Array:Uint16Array),1));
+ const d={MET:e.met};if(e.tx)d.TX=1;if(e.lt=='L')d.LMAP=1;if(e.cls=='em')d.EM=1;if(e.cls=='glass')d.GLASS=1;
+ const m=new THREE.ShaderMaterial({vertexShader:VS,fragmentShader:FS,defines:d,extensions:{fragDepth:true,shaderTextureLOD:true},side:THREE.DoubleSide,transparent:e.cls=='glass',depthWrite:e.cls!='glass',uniforms:{lo:{value:lo},sz:{value:sz},cut:G.cut,exp_:G.exp,vp:G.vp,ins:G.ins,lm:G.lm,lut:G.lut,cube:G.cube,pr:G.pr,rawo:G.rawo,pc:G.pc,b0:G.b0,b1:G.b1,map:{value:T[e.tx]||null}}});
+ const o=new THREE.Mesh(g,m);o.frustumCulled=false;o.renderOrder=e.cls=='glass'?2:0;S.add(o);if(e.roof)roof.push(o)}
+// rooms seen from inside: 360-degree pictures from the same renderer as the still pictures
+const SP=new THREE.Scene(),none=new THREE.DataTexture(new Uint8Array([60,54,48,255]),1,1,THREE.RGBAFormat);none.needsUpdate=true;
+const PU={a:{value:none},b:{value:none},k:{value:1}};
+SP.add(new THREE.Mesh(new THREE.SphereGeometry(10,48,24),new THREE.ShaderMaterial({side:THREE.BackSide,depthTest:false,uniforms:PU,
+vertexShader:'varying vec3 d;void main(){d=position;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);}',
+fragmentShader:'uniform sampler2D a,b;uniform float k;varying vec3 d;void main(){vec3 n=normalize(d);vec2 u=vec2(.5+atan(n.x,n.y)/6.2831853,.5+asin(clamp(n.z,-1.,1.))/3.14159265);gl_FragColor=vec4(mix(texture2D(a,u).rgb,texture2D(b,u).rgb,k),1.);}'})));
+
+const BG=new THREE.Color('#E9E4DC'),BGI=new THREE.Color('#D7E3EC');
+/* rooms: [name, centre x,y, distance, box x0,y0,x1,y1 cm (for sizes), stand x,y,z, yaw deg, pitch deg] */
+const RM=[
+['全屋',300,600,680],
+['玄關',75,240,330,[5.3,157.5,97.3,315.4],['entry',52,-9]],
+['客廳',145,430,330,[5.3,315.9,275.3,560],['living',78,-9]],
+['電視牆',90,440,330,null,['living',182,-6]],
+['廚房中島',140,680,330,[5.3,560,275.3,790.9],['kitchen',138,-13]],
+['臥室',430,430,340,[285.3,315.9,570.3,549],['bed',-42,-14]],
+['書房更衣',435,820,350,[285.3,719.4,585.3,925.9],['study',6,-12]],
+['工作陽台',190,870,300,null,['laundry',45,-14]],
+['景觀陽台',430,980,320,null,['balcony',75,-10]]];
+const PN={living:['客廳',172,430,142],kitchen:['廚房中島',212,592,150],entry:['玄關',62,232,150],bed:['臥室',366,500,154],study:['書房更衣',436,800,148],laundry:['工作陽台',168,846,152],balcony:['景觀陽台',400,978,152]};
+const LK={living:['entry','kitchen'],entry:['living'],kitchen:['living','bed','study','laundry'],bed:['kitchen'],study:['kitchen','balcony'],laundry:['kitchen'],balcony:['study']};
+const PT={};let pan0='';
+const load=k=>PT[k]||(PT[k]=new Promise((ok,no)=>{const i=new Image();i.onload=()=>{const t=new THREE.Texture(i);t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.wrapS=THREE.RepeatWrapping;t.needsUpdate=true;ok(t)};i.onerror=()=>{delete PT[k];no()};i.src='pano-'+k+'.jpg'}));
+const st={r:0,inside:false,dims:true},cam={t:new THREE.Vector3(3,5.6,.9),d:15,a:-82*Math.PI/180,e:66*Math.PI/180},eye={p:new THREE.Vector3(),y:0,q:0,f:66};
+let anim=null,dirty=true,W=1,H=1,ph=0;const redraw=()=>{dirty=true};
+const fit=w=>{const t=Math.tan(18*Math.PI/180);return Math.max(w*.62/(t*W/H),w*.86/(t*(H-ph)/H))};
+function go(i){st.r=i;const r=RM[i];if(i==0&&st.inside)st.inside=false;ui();
+ if(st.inside){look(r[5][0],r[5][1]*Math.PI/180,r[5][2]*Math.PI/180);return}
+ const f={x:cam.t.x,y:cam.t.y,d:cam.d,a:cam.a,e:cam.e},to={x:r[1]/100,y:r[2]/100,d:fit(r[3]/100),a:-82*Math.PI/180,e:(i?60:66)*Math.PI/180};
+ while(f.a-to.a>Math.PI)f.a-=2*Math.PI;while(to.a-f.a>Math.PI)f.a+=2*Math.PI;
+ const t0=performance.now(),still=matchMedia('(prefers-reduced-motion:reduce)').matches;anim=n=>{let k=still?1:Math.min(1,(n-t0)/650);const s=k*k*(3-2*k);cam.t.x=f.x+(to.x-f.x)*s;cam.t.y=f.y+(to.y-f.y)*s;for(const q of['d','a','e'])cam[q]=f[q]+(to[q]-f[q])*s;if(k>=1)anim=null;dirty=true};redraw()}
+let tk=0;
+async function look(k,y,q){const m=++tk;const slow=setTimeout(()=>{$('sub').textContent='房間載入中…'},250);let t;try{t=await load(k)}catch(e){clearTimeout(slow);$('sub').textContent='這個房間的圖片沒有載入，請檢查網路再點一次。';return}
+ clearTimeout(slow);if(m!=tk||!st.inside)return;$('sub').textContent='手指拖曳看四周，點地上的按鈕走到別間';
+ const first=!pan0;PU.a.value=first?t:PU.b.value;PU.b.value=t;pan0=k;eye.y=y;eye.q=q;eye.f=W>H?84:98;
+ const j=RM.findIndex(r=>r[5]&&r[5][0]==k);if(!(st.r&&RM[st.r][5]&&RM[st.r][5][0]==k)){st.r=j;ui()}
+ $('spots').replaceChildren(...LK[k].map(n=>{const b=document.createElement('button');b.textContent=PN[n][0];b.dataset.k=n;b.onclick=()=>{const[,x0,y0]=PN[k],[,x1,y1]=PN[n];look(n,Math.atan2(y1-y0,x1-x0),-.16)};return b}));
+ const t0=performance.now();PU.k.value=0;anim=n=>{const s=matchMedia('(prefers-reduced-motion:reduce)').matches?1:Math.min(1,(n-t0)/320);PU.k.value=s;if(s>=1)anim=null;dirty=true};redraw();
+ for(const n of LK[k])load(n).catch(()=>{})}
+function spots(){const o=PN[pan0];for(const b of $('spots').children){const p=PN[b.dataset.k];v.set((p[1]-o[1])/100,(p[2]-o[2])/100,-.95).multiplyScalar(1);v.applyMatrix4(rot).applyMatrix4(C.projectionMatrix);const x=(v.x+1)/2*W,y=(1-v.y)/2*H,s=v.z<1&&front(p,o)&&x>10&&x<W-10&&y>70&&y<H-ph-20;b.style.visibility=s?'visible':'hidden';b.style.transform=`translate(-50%,-50%) translate(${x}px,${y}px)`}}
+const front=(p,o)=>(p[1]-o[1])*Math.cos(eye.y)+(p[2]-o[2])*Math.sin(eye.y)>0,rot=new THREE.Matrix4();
+function ui(){$('spots').hidden=!st.inside;document.body.classList.toggle('in',st.inside);$('enter').setAttribute('aria-pressed',st.inside);$('enter').textContent=st.inside?'回到上面看':'走進去看';$('cutw').hidden=st.inside;$('dim').hidden=st.inside;$('dim').setAttribute('aria-pressed',st.dims);
+ [...$('rooms').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==st.r));$('ttl').textContent=st.r?RM[st.r][0]:'室內規劃 3D 模型';$('sub').textContent=st.inside?'手指拖曳看四周，點地上的按鈕走到別間':'單指轉、兩指移動和放大'}
+RM.forEach((r,i)=>{const b=document.createElement('button');b.textContent=r[0];b.onclick=()=>go(i);$('rooms').append(b)});
+$('enter').onclick=()=>{st.inside=!st.inside;if(st.inside&&!st.r)st.r=2;go(st.r)};
+$('dim').onclick=()=>{st.dims=!st.dims;ui();redraw()};$('cut').oninput=e=>{$('cuto').textContent=e.target.value;G.cut.value=e.target.value/100;redraw()};
+const P=new Map(),el=$('gl');let pd=0,pm=null;
+el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);pm=null;anim=null});
+const up=e=>{P.delete(e.pointerId);pm=null};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
+const pan=(dx,dy)=>{const k=cam.d*.0011,s=Math.sin(cam.a),c=Math.cos(cam.a);cam.t.x+=(dx*s+dy*c*-1)*k*1;cam.t.y+=(-dx*c-dy*s)*k;cam.t.x=Math.min(6.6,Math.max(-.4,cam.t.x));cam.t.y=Math.min(10.8,Math.max(1.2,cam.t.y))};
+const zoom=k=>{if(st.inside)eye.f=Math.min(100,Math.max(38,eye.f*k));else cam.d=Math.min(45,Math.max(2.2,cam.d*k))};
+el.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];P.set(e.pointerId,[e.clientX,e.clientY]);
+ if(P.size==1){if(st.inside){const k=eye.f/H*Math.PI/180;eye.y+=dx*k;eye.q=Math.min(1.3,Math.max(-1.3,eye.q+dy*k))}else if(e.buttons&2||e.shiftKey)pan(dx,dy);else{cam.a-=dx*.0065;cam.e=Math.min(1.54,Math.max(.12,cam.e+dy*.0055))}}
+ else if(P.size==2){const q=[...P.values()],d=Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]),m=[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2];if(pm){zoom(pd/d);if(!st.inside)pan(m[0]-pm[0],m[1]-pm[1])}pd=d;pm=m}redraw()});
+el.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0011));redraw()},{passive:false});el.addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('keydown',e=>{const k={ArrowLeft:[1,0],ArrowRight:[-1,0],ArrowUp:[0,1],ArrowDown:[0,-1]}[e.key];if(!k||e.target.type=='range')return;if(st.inside){eye.y+=k[0]*.08;eye.q=Math.min(1.3,Math.max(-1.3,eye.q+k[1]*.06))}else{cam.a+=k[0]*.08;cam.e=Math.min(1.54,Math.max(.12,cam.e+k[1]*.06))}redraw()});
+const lab=$('lab'),X=lab.getContext('2d');
+function size(){W=innerWidth;H=innerHeight;ph=document.querySelector('.bar').offsetHeight;const d=Math.min(devicePixelRatio||1,3);R.setPixelRatio(d);R.setSize(W,H,false);lab.width=W*d;lab.height=H*d;X.setTransform(d,0,0,d,0,0);C.aspect=W/H;redraw()}
+const v=new THREE.Vector3(),pr=(x,y,z)=>{v.set(x/100,y/100,z).project(C);return[(v.x+1)/2*W,(1-v.y)/2*H,v.z]};
+function dims(){X.clearRect(0,0,W,H);if(st.inside||!st.dims)return;X.lineWidth=1.5;X.textAlign='center';X.textBaseline='middle';const L=[];
+ RM.forEach((r,i)=>{if(!r[4]||(st.r&&i!=st.r))return;const[b0,b1,b2,b3]=r[4],zz=G.cut.value+.02,p=[[b0,b1],[b2,b1],[b2,b3]].map(q=>pr(q[0],q[1],zz)),n=[Math.round(b2-b0),Math.round(b3-b1)];
+  X.strokeStyle='#B3261E';for(let k=0;k<2;k++){const a=p[k],b=p[k+1];X.beginPath();X.moveTo(a[0],a[1]);X.lineTo(b[0],b[1]);X.stroke();for(const q of[a,b]){X.fillStyle='#B3261E';X.beginPath();X.arc(q[0],q[1],2.6,0,7);X.fill()}L.push([(a[0]+b[0])/2,(a[1]+b[1])/2,String(n[k]),'#B3261E'])}
+  if(!st.r){const c=pr((b0+b2)/2-(i==1?14:0),(b1+b3)/2+(i==1?45:12),.9);L.push([c[0],c[1]-6,r[0],'#2E2925'])}});L.forEach(q=>tag(...q))}
+function tag(x,y,t,c){X.font='600 13px "Noto Sans TC","PingFang TC",sans-serif';const w=X.measureText(t).width+10;X.fillStyle='rgba(255,253,249,.92)';X.fillRect(x-w/2,y-10,w,20);X.fillStyle=c;X.fillText(t,x,y+.5)}
+function draw(){
+ if(st.inside){C.fov=eye.f;C.near=.04;C.setViewOffset(W,H,0,ph*.5,W,H);C.position.set(0,0,0);C.lookAt(Math.cos(eye.y)*Math.cos(eye.q),Math.sin(eye.y)*Math.cos(eye.q),Math.sin(eye.q));C.updateProjectionMatrix();C.updateMatrixWorld();rot.copy(C.matrixWorldInverse);R.render(SP,C);dims();if(pan0)spots();return}
+ for(const o of roof)o.visible=false;S.background=BG;G.ins.value=0;G.cut.value=$('cut').value/100;G.exp.value=3.4;
+ C.fov=36;C.near=.3;C.setViewOffset(W,H,0,ph*.42,W,H);const e=cam.e;C.position.set(cam.t.x+cam.d*Math.cos(e)*Math.cos(cam.a),cam.t.y+cam.d*Math.cos(e)*Math.sin(cam.a),cam.t.z+cam.d*Math.sin(e));C.lookAt(cam.t);
+ C.updateProjectionMatrix();C.updateMatrixWorld();G.vp.value.multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse);R.render(S,C);dims()}
+window.__v={look,st,cam,eye,go,draw,RM,set:f=>{f();redraw()}};
+addEventListener('resize',()=>{size()});size();cam.d=fit(RM[0][3]/100);ui();
+const loop=n=>{if(anim)anim(n);if(dirty&&!window.__stop){dirty=false;draw()}requestAnimationFrame(loop)};draw();st.inside=true;st.r=2;go(2);$('load').hidden=true;requestAnimationFrame(loop);window.__ready=1;
+}catch(e){console.error(e);fail('模型載入失敗，請重新整理再試一次。')}
+})();
+</script></body></html>
